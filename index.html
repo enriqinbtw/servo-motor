@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle de Servos com Arduino</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 700px;
+            width: 100%;
+            transition: transform 0.3s ease;
+        }
+
+        .container:hover {
+            transform: translateY(-5px);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2rem;
+            font-weight: 600;
+        }
+
+        .servo-status {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 30px;
+            gap: 20px;
+        }
+
+        .status-item {
+            text-align: center;
+            flex: 1;
+        }
+
+        .led {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            margin: 0 auto 10px;
+            background: #555;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            border: 3px solid #333;
+        }
+
+        .led.on {
+            background: #00ff00;
+            box-shadow: 0 0 30px #00ff00, 0 0 60px #00ff00;
+            animation: pulse 1s infinite;
+        }
+
+        .led.on-red {
+            background: #ff0000;
+            box-shadow: 0 0 30px #ff0000, 0 0 60px #ff0000;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .label {
+            font-weight: 600;
+            color: #555;
+            font-size: 1.1rem;
+        }
+
+        .servo-control {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            border: 2px solid #e9ecef;
+            transition: all 0.3s ease;
+        }
+
+        .servo-control:hover {
+            border-color: #667eea;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.1);
+        }
+
+        .servo-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .servo-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .servo-angle {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        input[type="range"] {
+            flex: 1;
+            height: 8px;
+            -webkit-appearance: none;
+            background: linear-gradient(to right, #667eea, #764ba2);
+            border-radius: 10px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            background: white;
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+            border: 3px solid #667eea;
+            transition: all 0.2s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+            box-shadow: 0 2px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            background: white;
+            cursor: pointer;
+            border: 3px solid #667eea;
+        }
+
+        .angle-value {
+            min-width: 60px;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            flex: 1;
+            min-width: 80px;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5a67d8;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-success {
+            background: #48bb78;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #38a169;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(72, 187, 120, 0.3);
+        }
+
+        .btn-danger {
+            background: #fc8181;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #f56565;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(252, 129, 129, 0.3);
+        }
+
+        .btn-warning {
+            background: #f6ad55;
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: #ed8936;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(246, 173, 85, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0px);
+        }
+
+        .connection-status {
+            text-align: center;
+            padding: 10px;
+            border-radius: 10px;
+            margin-top: 20px;
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+        }
+
+        .connection-status .status-text {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .connection-status .status-text.connected {
+            color: #48bb78;
+        }
+
+        .connection-status .status-text.disconnected {
+            color: #fc8181;
+        }
+
+        .port-info {
+            margin-top: 10px;
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #e9ecef;
+            color: #999;
+            font-size: 0.85rem;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+
+            .servo-status {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .slider-container {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 Controle de Servos</h1>
+
+        <!-- Status LEDs -->
+        <div class="servo-status">
+            <div class="status-item">
+                <div class="led" id="led1"></div>
+                <div class="label">Servo 1</div>
+            </div>
+            <div class="status-item">
+                <div class="led" id="led2"></div>
+                <div class="label">Servo 2</div>
+            </div>
+        </div>
+
+        <!-- Servo 1 Control -->
+        <div class="servo-control">
+            <div class="servo-header">
+                <span class="servo-title">Servo Motor 1</span>
+                <span class="servo-angle" id="angleDisplay1">90°</span>
+            </div>
+            <div class="slider-container">
+                <input type="range" id="servoSlider1" min="0" max="180" value="90">
+                <span class="angle-value" id="angleValue1">90°</span>
+            </div>
+            <div class="button-group">
+                <button class="btn btn-success" onclick="setAngle(1, 0)">0°</button>
+                <button class="btn btn-warning" onclick="setAngle(1, 90)">90°</button>
+                <button class="btn btn-danger" onclick="setAngle(1, 180)">180°</button>
+            </div>
+        </div>
+
+        <!-- Servo 2 Control -->
+        <div class="servo-control">
+            <div class="servo-header">
+                <span class="servo-title">Servo Motor 2</span>
+                <span class="servo-angle" id="angleDisplay2">90°</span>
+            </div>
+            <div class="slider-container">
+                <input type="range" id="servoSlider2" min="0" max="180" value="90">
+                <span class="angle-value" id="angleValue2">90°</span>
+            </div>
+            <div class="button-group">
+                <button class="btn btn-success" onclick="setAngle(2, 0)">0°</button>
+                <button class="btn btn-warning" onclick="setAngle(2, 90)">90°</button>
+                <button class="btn btn-danger" onclick="setAngle(2, 180)">180°</button>
+            </div>
+        </div>
+
+        <!-- Connection Status -->
+        <div class="connection-status">
+            <div>
+                <span class="status-text disconnected" id="statusText">🔴 Desconectado</span>
+            </div>
+            <div class="port-info">
+                Porta: <span id="portInfo">Não conectado</span>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Conecte o Arduino e clique em "Conectar" para começar</p>
+        </div>
+    </div>
+
+    <script>
+        let port;
+        let reader;
+        let writer;
+        let isConnected = false;
+
+        // DOM Elements
+        const led1 = document.getElementById('led1');
+        const led2 = document.getElementById('led2');
+        const statusText = document.getElementById('statusText');
+        const portInfo = document.getElementById('portInfo');
+
+        // Sliders and displays
+        const slider1 = document.getElementById('servoSlider1');
+        const slider2 = document.getElementById('servoSlider2');
+        const angleValue1 = document.getElementById('angleValue1');
+        const angleValue2 = document.getElementById('angleValue2');
+        const angleDisplay1 = document.getElementById('angleDisplay1');
+        const angleDisplay2 = document.getElementById('angleDisplay2');
+
+        // Current angles
+        let currentAngle1 = 90;
+        let currentAngle2 = 90;
+
+        // Initialize slider events
+        slider1.addEventListener('input', function() {
+            const angle = parseInt(this.value);
+            currentAngle1 = angle;
+            angleValue1.textContent = angle + '°';
+            angleDisplay1.textContent = angle + '°';
+            if (isConnected) {
+                sendAngle(1, angle);
+            }
+            updateLed(1, angle);
+        });
+
+        slider2.addEventListener('input', function() {
+            const angle = parseInt(this.value);
+            currentAngle2 = angle;
+            angleValue2.textContent = angle + '°';
+            angleDisplay2.textContent = angle + '°';
+            if (isConnected) {
+                sendAngle(2, angle);
+            }
+            updateLed(2, angle);
+        });
+
+        // Set angle function for buttons
+        function setAngle(servo, angle) {
+            if (servo === 1) {
+                slider1.value = angle;
+                currentAngle1 = angle;
+                angleValue1.textContent = angle + '°';
+                angleDisplay1.textContent = angle + '°';
+                updateLed(1, angle);
+                if (isConnected) {
+                    sendAngle(1, angle);
+                }
+            } else if (servo === 2) {
+                slider2.value = angle;
+                currentAngle2 = angle;
+                angleValue2.textContent = angle + '°';
+                angleDisplay2.textContent = angle + '°';
+                updateLed(2, angle);
+                if (isConnected) {
+                    sendAngle(2, angle);
+                }
+            }
+        }
+
+        // Update LED based on angle
+        function updateLed(servo, angle) {
+            const led = servo === 1 ? led1 : led2;
+            // LED is ON if servo is not at 0° (or any angle other than 0)
+            if (angle > 0) {
+                led.className = 'led on';
+            } else {
+                led.className = 'led';
+            }
+        }
+
+        // Send angle to Arduino
+        function sendAngle(servo, angle) {
+            if (!isConnected || !writer) {
+                console.log('Não conectado ou escritor não disponível');
+                return;
+            }
+
+            const data = `${servo},${angle}\n`;
+            console.log('Enviando:', data);
+            
+            writer.write(data).catch(err => {
+                console.error('Erro ao escrever:', err);
+            });
+        }
+
+        // Connect to Arduino
+        async function connect() {
+            try {
+                // Request port
+                port = await navigator.serial.requestPort();
+                await port.open({ baudRate: 9600 });
+
+                // Setup reader
+                const textDecoder = new TextDecoderStream();
+                const readableStreamClosed = port.readable.pipeTo(textDecoder.writable);
+                reader = textDecoder.readable.getReader();
+
+                // Setup writer
+                const textEncoder = new TextEncoderStream();
+                const writableStreamClosed = textEncoder.readable.pipeTo(port.writable);
+                writer = textEncoder.writable.getWriter();
+
+                isConnected = true;
+                statusText.textContent = '🟢 Conectado';
+                statusText.className = 'status-text connected';
+                portInfo.textContent = 'Conectado';
+
+                // Send initial positions
+                setTimeout(() => {
+                    sendAngle(1, currentAngle1);
+                    sendAngle(2, currentAngle2);
+                }, 500);
+
+                // Start reading
+                readLoop();
+
+            } catch (err) {
+                console.error('Erro ao conectar:', err);
+                statusText.textContent = '🔴 Erro ao conectar';
+                statusText.className = 'status-text disconnected';
+                portInfo.textContent = 'Erro na conexão';
+            }
+        }
+
+        // Read loop
+        async function readLoop() {
+            try {
+                while (true) {
+                    const { value, done } = await reader.read();
+                    if (done) {
+                        break;
+                    }
+                    // Process incoming data if needed
+                    console.log('Recebido:', value);
+                }
+            } catch (err) {
+                console.error('Erro na leitura:', err);
+                if (isConnected) {
+                    disconnect();
+                }
+            }
+        }
+
+        // Disconnect
+        function disconnect() {
+            isConnected = false;
+            statusText.textContent = '🔴 Desconectado';
+            statusText.className = 'status-text disconnected';
+            portInfo.textContent = 'Não conectado';
+
+            if (reader) {
+                reader.cancel();
+                reader = null;
+            }
+            if (writer) {
+                writer.close();
+                writer = null;
+            }
+            if (port) {
+                port.close();
+                port = null;
+            }
+
+            // Turn off LEDs
+            led1.className = 'led';
+            led2.className = 'led';
+        }
+
+        // Check if browser supports Web Serial
+        if ('serial' in navigator) {
+            // Auto-connect on page load
+            window.addEventListener('load', () => {
+                connect();
+            });
+
+            // Handle disconnect
+            window.addEventListener('beforeunload', () => {
+                if (isConnected) {
+                    disconnect();
+                }
+            });
+        } else {
+            statusText.textContent = '⚠️ Navegador não suporta Web Serial';
+            statusText.className = 'status-text disconnected';
+            portInfo.textContent = 'Use Chrome ou Edge';
+        }
+
+        // Update LEDs on initial load
+        updateLed(1, currentAngle1);
+        updateLed(2, currentAngle2);
+    </script>
+</body>
+</html>
